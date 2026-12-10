@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:22.24.0-alpine
 
 # git/openssh: Baileys depende de libsignal-node, que el lockfile resuelve desde GitHub
 RUN apk add --no-cache git openssh-client \

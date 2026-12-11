@@ -33,6 +33,7 @@ class WhatsAppService {
     this.initializePromise = null;
     this.qrTimeout = null;
     this.eventEmitter = null;
+    this.pendingOutgoingN8n = new Set();
     // URL del webhook del CRM: se lee del entorno al arrancar para que
     // sobreviva a reinicios (el endpoint setupWebhook la puede sobrescribir).
     //
@@ -251,7 +252,17 @@ class WhatsAppService {
     }
   }
 
-  // NUEVO WEB HOOK PARA ENVIO A N8N - MENSAJES SALIENTES
+  notifyN8nOutgoing(messageData) {
+    const delivery = this.sendToN8nOutgoing(messageData);
+    this.pendingOutgoingN8n.add(delivery);
+    const settle = () => this.pendingOutgoingN8n.delete(delivery);
+    void delivery.then(settle, settle);
+  }
+
+  waitForOutgoingN8n() {
+    return Promise.allSettled(this.pendingOutgoingN8n);
+  }
+
   async sendToN8nOutgoing(messageData) {
     const url = TRIGGER_N8N_OUTGOING_URL;
 
@@ -1012,8 +1023,7 @@ class WhatsAppService {
         ptt: true,
       });
 
-      // Enviar a n8n (mensaje saliente)
-      await this.sendToN8nOutgoing({
+      this.notifyN8nOutgoing({
         jid,
         phone: this.isLid(jid) ? null : this.extractJidBase(jid),
         text: "",
@@ -1050,8 +1060,7 @@ class WhatsAppService {
         mimetype,
       });
 
-      // Enviar a n8n (mensaje saliente)
-      await this.sendToN8nOutgoing({
+      this.notifyN8nOutgoing({
         jid,
         phone: this.isLid(jid) ? null : this.extractJidBase(jid),
         text: caption,
@@ -1176,8 +1185,7 @@ class WhatsAppService {
         });
       }
 
-      // Enviar a n8n (mensaje saliente)
-      await this.sendToN8nOutgoing({
+      this.notifyN8nOutgoing({
         jid,
         phone: this.isLid(jid) ? null : this.extractJidBase(jid),
         text,
@@ -1239,8 +1247,7 @@ class WhatsAppService {
 
       const result = await this.sock.sendMessage(jid, message);
 
-      // Enviar a n8n (mensaje saliente)
-      await this.sendToN8nOutgoing({
+      this.notifyN8nOutgoing({
         jid,
         phone: this.isLid(jid) ? null : this.extractJidBase(jid),
         text: caption,

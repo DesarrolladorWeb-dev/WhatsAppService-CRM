@@ -197,8 +197,10 @@ function shutdown(signal) {
     });
   }
 
-  io.close();
-  server.close(() => process.exit(0));
+  io.close(async () => {
+    await whatsappService.waitForOutgoingN8n();
+    process.exit(0);
+  });
 
   // Red de seguridad por si queda alguna conexión abierta.
   setTimeout(() => process.exit(0), 5000).unref();

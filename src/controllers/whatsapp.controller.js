@@ -1,4 +1,4 @@
-import whatsappService from "../services/whatsapp.service.js";
+import whatsappService, { WhatsAppDisconnectedError } from "../services/whatsapp.service.js";
 import logger from "../services/logger.service.js";
 import https from "node:https";
 import dns from "node:dns";
@@ -456,12 +456,7 @@ async function syncOutgoingMessageToCRM({
  */
 export async function sendMessage(req, res) {
   try {
-    if (!whatsappService.isReady) {
-      return res.status(400).json({
-        success: false,
-        message: "WhatsApp no está conectado",
-      });
-    }
+    whatsappService.assertConnected();
 
     const { phone, jid: inputJid, message, n8n: n8n } = req.body;
 
@@ -502,6 +497,7 @@ export async function sendMessage(req, res) {
     }
 
     if (!jid) {
+      whatsappService.assertConnected();
       return res.status(404).json({
         success: false,
         message: "No se pudo resolver el destinatario de WhatsApp",
@@ -538,6 +534,9 @@ export async function sendMessage(req, res) {
 
     return res.json(result);
   } catch (error) {
+    if (error instanceof WhatsAppDisconnectedError) {
+      return res.status(400).json({ success: false, code: error.code, message: error.message });
+    }
     logger.error("Error al enviar mensaje", {
       error: error.message,
     });
@@ -620,12 +619,7 @@ export async function getReceivedMessages(req, res) {
  */
 export async function sendMedia(req, res) {
   try {
-    if (!whatsappService.isReady) {
-      return res.status(400).json({
-        success: false,
-        message: "WhatsApp no está conectado",
-      });
-    }
+    whatsappService.assertConnected();
 
     const {
       phone,
@@ -667,6 +661,7 @@ export async function sendMedia(req, res) {
     }
 
     if (!jid) {
+      whatsappService.assertConnected();
       return res.status(404).json({
         success: false,
         message: "El número no está registrado en WhatsApp",
@@ -738,6 +733,9 @@ export async function sendMedia(req, res) {
     logger.info("Media enviado correctamente", { phone, type, jid });
     res.json(result);
   } catch (error) {
+    if (error instanceof WhatsAppDisconnectedError) {
+      return res.status(400).json({ success: false, code: error.code, message: error.message });
+    }
     logger.error("Error al enviar media", { error: error.message });
     res.status(error instanceof MediaError ? error.status : 500).json({
       success: false,

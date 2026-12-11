@@ -17,6 +17,13 @@ import { WHATSAPP_CONFIG, TRIGGER_N8N_URL, TRIGGER_N8N_OUTGOING_URL } from "../c
 let cachedBaileysVersion = null;
 let cachedBaileysVersionAt = 0;
 
+export class WhatsAppDisconnectedError extends Error {
+  constructor() {
+    super("WhatsApp no está conectado");
+    this.code = "WHATSAPP_DISCONNECTED";
+  }
+}
+
 class WhatsAppService {
   constructor() {
     this.sock = null;
@@ -67,6 +74,12 @@ class WhatsAppService {
       logger.info("Webhook del CRM cargado desde CRM_WEBHOOK_URL", {
         url: this.webhookUrl,
       });
+    }
+  }
+
+  assertConnected() {
+    if (!this.isReady || !this.sock) {
+      throw new WhatsAppDisconnectedError();
     }
   }
 
@@ -702,9 +715,7 @@ class WhatsAppService {
    * Si es solo dígitos, lo trata como número telefónico.
    */
   async getJidForSending(phoneOrLid) {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     // Si es un LID (@lid), enviar directamente al LID para mantener sesión consistente
     if (this.isLid(phoneOrLid)) {
@@ -992,9 +1003,7 @@ class WhatsAppService {
    * Envía un mensaje de audio (notas de voz)
    */
   async sendAudio(jid, audioBuffer, mimetype = "audio/mpeg; codecs=opus") {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       const result = await this.sock.sendMessage(jid, {
@@ -1032,9 +1041,7 @@ class WhatsAppService {
    * Envía un video
    */
   async sendVideo(jid, videoBuffer, caption = "", mimetype = "video/mp4") {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       const result = await this.sock.sendMessage(jid, {
@@ -1072,9 +1079,7 @@ class WhatsAppService {
    * Envía un documento/archivo
    */
   async sendDocument(jid, docBuffer, filename, mimetype = "application/pdf", caption = "") {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       const result = await this.sock.sendMessage(jid, {
@@ -1101,9 +1106,7 @@ class WhatsAppService {
    * Envía un sticker
    */
   async sendSticker(jid, stickerBuffer, mimetype = "image/webp") {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       const result = await this.sock.sendMessage(jid, {
@@ -1128,9 +1131,7 @@ class WhatsAppService {
    * Valida si un número está registrado en WhatsApp
    */
   async validateNumber(numberId) {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       const [result] = await this.sock.onWhatsApp(numberId);
@@ -1153,9 +1154,7 @@ class WhatsAppService {
    * Envía un mensaje de texto
    */
   async sendMessage(jid, text, options = {}) {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       const result = await this.sock.sendMessage(jid, { text });
@@ -1217,9 +1216,7 @@ class WhatsAppService {
    * Envía una imagen con caption (texto)
    */
   async sendImage(jid, imageBuffer, caption = "", mimetype = null) {
-    if (!this.isReady || !this.sock) {
-      throw new Error("WhatsApp no está conectado");
-    }
+    this.assertConnected();
 
     try {
       let message = {};
